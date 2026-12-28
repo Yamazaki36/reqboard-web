@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'self' https://api.github.com;img-src data:;base-uri 'none';form-action 'self'">
+<title>需求台账</title>
+<style>
+:root{color-scheme:light dark;--vio:light-dark(#5b21b6,#d9c8ff);--viob:light-dark(#e6dcff,#43327a);--bg:light-dark(#f4f3f8,#13121a);--card:light-dark(#fff,#1d1b27);--soft:light-dark(#f7f6fa,#262433);--line:light-dark(#e3e0ec,#383548);--ink:light-dark(#1e293b,#e6ebf2);--mute:light-dark(#566479,#a3b0c2);--blue:light-dark(#1d4ed8,#9cc0ff);--blueb:light-dark(#dbeafe,#1d3560);--red:light-dark(#b91c1c,#ffabab);--redb:light-dark(#fee2e2,#54222a);--amber:light-dark(#92400e,#f8cf86);--amberb:light-dark(#fef0cf,#4a3612);--green:light-dark(#166534,#92dfab);--greenb:light-dark(#dcfce7,#173f28)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 'PingFang SC','Microsoft YaHei',system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--vio);outline-offset:1px}
+[hidden]{display:none!important}
+header{background:var(--card);border-bottom:1px solid var(--line)}
+.in{max-width:1080px;margin:auto;padding:14px 24px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+h1{font-size:20px;line-height:1.3;margin:0}
+.mu{color:var(--mute);font-size:13px}
+#meta{margin:2px 0 0}
+main{max-width:1080px;margin:auto;padding:16px 24px 48px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 14px;min-height:36px;cursor:pointer}
+.btn:hover{border-color:var(--mute)}
+.btn.main{background:#6d28d9;border-color:#6d28d9;color:#fff;font-weight:600}
+.btn:disabled{opacity:.55}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px}
+.tabs button{border:0;background:none;color:var(--mute);border-radius:7px;padding:0 14px;height:34px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:var(--viob);color:var(--vio);font-weight:600}
+#q{flex:1;min-width:180px;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px}
+#note{background:var(--amberb);color:var(--amber);border-radius:8px;padding:9px 14px;margin-bottom:14px}
+#list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:clip}
+#list:empty{display:none}
+.row{display:grid;grid-template-columns:72px minmax(0,1fr) 168px;gap:4px 18px;padding:18px 20px}
+.row+.row{border-top:1px solid var(--line)}
+.num{text-align:center}.num b{display:block;font-size:26px;line-height:1.15;font-weight:600}
+.hd{display:flex;gap:6px;align-items:flex-start}
+h2.t{font-size:17px;line-height:1.45;margin:0;overflow-wrap:anywhere}
+.star{border:0;background:none;padding:0;margin-left:-4px;width:26px;height:26px;flex:none;cursor:pointer;font-size:18px;line-height:24px;color:var(--mute)}
+.star[aria-pressed=true]{color:light-dark(#b45309,#f8cf86)}
+.b{display:inline-block;padding:2px 9px;border-radius:5px;font-size:13px;font-weight:500;background:var(--soft);color:var(--mute);overflow-wrap:anywhere}
+.b.w{background:var(--amberb);color:var(--amber)}.b.r{background:var(--redb);color:var(--red)}.b.u{background:var(--blueb);color:var(--blue)}.b.g{background:var(--greenb);color:var(--green)}
+.fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.fl .btn{min-height:32px;padding:0 10px;font-size:13px}
+.why{margin-top:4px;overflow-wrap:anywhere;white-space:pre-wrap}
+.memo{display:block;width:calc(100% + 14px);margin:4px -7px 0;padding:4px 6px;border:1px solid transparent;border-radius:6px;background:none;resize:none;overflow:hidden;min-height:33px}
+.memo:hover{border-color:var(--line)}.memo:focus{border-color:var(--vio);outline:none}
+.memo::placeholder,#dlg ::placeholder,.ed ::placeholder{color:var(--mute);opacity:.8}
+.side select{width:100%;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 8px;cursor:pointer}
+.side .mu{margin-top:6px;overflow-wrap:anywhere}
+.more{border:0;background:none;color:var(--vio);padding:4px 0;font-size:14px;cursor:pointer;min-height:32px}
+.box{margin-top:4px}
+.said{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}
+.said li{padding:5px 0}.said p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ed{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px 14px;margin-top:12px}
+.ed .btn{justify-self:start;grid-column:1/-1;order:-1}
+.ed label,#dlg label,#link label{display:block;font-size:13px;color:var(--mute)}
+.ed input,#dlg input,#dlg select,#dlg textarea,#link input{display:block;width:100%;margin-top:4px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:7px 10px;font-size:15px}
+a{color:var(--blue)}
+#foot{margin-top:12px}
+#empty{text-align:center;color:var(--mute);padding:40px 16px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:0;width:min(600px,calc(100vw - 24px))}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+#dlg form{padding:20px 22px;display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+#dlg h2{grid-column:1/-1;margin:0;font-size:18px}
+#dlg .wide{grid-column:1/-1}
+.act{grid-column:1/-1;display:flex;gap:10px;align-items:center;justify-content:flex-end}
+.err{color:var(--red);font-size:14px;margin-right:auto}
+#link{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;max-width:620px;margin:8px auto}
+#link h2{font-size:18px;margin:0 0 6px}#link ol{padding-left:1.4em}#link li{margin-bottom:6px}#link .btn{margin-top:14px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1e293b;color:#fff;border-radius:8px;padding:9px 18px;opacity:0;pointer-events:none;transition:opacity .15s}
+#toast.on{opacity:1}
+@media(max-width:640px){
+.in{padding:12px 16px}main{padding:12px 12px 40px}
+.in>div{flex:1 0 100%}.in>div:last-child{display:flex;gap:8px}.in .btn{flex:1;padding:0;min-height:42px}
+.tabs{width:100%}.tabs button{flex:1;padding:0 2px;height:40px}
+#q{flex-basis:100%;height:44px;font-size:16px}
+.row{grid-template-columns:48px minmax(0,1fr);gap:8px 12px;padding:16px 14px}
+.side{grid-column:2}.side select{height:44px;font-size:16px}
+.memo{font-size:16px;width:100%;margin:6px 0 0;border-color:var(--line);min-height:42px;padding:8px}
+.star{width:32px;height:32px}
+.ed{grid-template-columns:minmax(0,1fr)}.ed input,#dlg input,#dlg select,#dlg textarea,#link input{font-size:16px;min-height:44px}
+.fl .btn,.act .btn,.more{min-height:44px}
+#dlg form{padding:16px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in"><div><h1>需求台账</h1><p id="meta" class="mu"></p></div>
+<div id="tools" hidden><button class="btn main" id="add" type="button">新增</button> <button class="btn" id="ex" type="button">导出</button> <button class="btn" id="re" type="button">刷新</button> <button class="btn" id="off" type="button">断开</button></div></div></header>
+<main>
+<form id="link" hidden>
+<h2>先连接一次 GitHub</h2>
+<div>台账数据在你的私有仓库里，这个网页要有钥匙才能读写。每台设备连一次就行。</div>
+<ol>
+<li>打开 <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">GitHub 的钥匙列表</a>，点开售后网页在用的那把（issue-board），点 <b>Edit</b>。</li>
+<li>在 <b>Repository access</b> 里加勾 <b>reqboard-data</b>，保存。</li>
+<li>这台设备连过售后网页的，回来点「用售后网页的钥匙」；没连过的，把钥匙粘到下面。</li>
+</ol>
+<button class="btn main" id="reuse" type="button" hidden>用售后网页的钥匙</button>
+<label for="key" style="margin-top:14px">钥匙</label><input id="key" name="password" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+<button class="btn" id="go">连接</button><p id="lmsg" class="err" role="status"></p>
+</form>
+<div id="app" hidden>
+<div class="bar"><div class="tabs" id="tabs" role="group" aria-label="分类"></div><input id="q" type="search" aria-label="搜索" placeholder="搜需求、原话、门店、提出人、编号"></div>
+<div id="note" role="status" hidden><span></span> <button class="btn" id="again" type="button">重试</button></div>
+<div id="list"></div><div id="empty" hidden></div><div id="foot"></div>
+</div>
+</main>
+<dialog id="dlg" aria-labelledby="dt"><form novalidate autocomplete="off"></form></dialog>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=i=>document.getElementById(i),ST=['没人接','有人在看','不做'],SRC=['业务群','售后','客户','企微'],TAB=['没着落','已立项','不做'],WAIT=30;
+const HOME=['localhost','127.0.0.1'].includes(location.hostname); // 本机预览：读写都走本机的假仓库，不碰 GitHub
+const REPO='Yamazaki36/reqboard-data',API=HOME?'/api':'https://api.github.com',K='reqboard.key',P='reqboard.pending'+(HOME?'.preview':'');
+const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}return null};
+let auth=HOME?'preview':ls(K),pend=ls(P)||{},doc=null,sha='',prog={at:'',items:{}},rows=[],tab=0,busy=false,late=false,tmr;
+const open=new Set();
+const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(x,f,c='btn')=>{const b=mk('button',c,x);b.type='button';b.onclick=f;return b};
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tmr);tmr=setTimeout(()=>t.classList.remove('on'),2400)};
+const note=m=>{$('note').firstElementChild.textContent=m||'';$('note').hidden=!m};
+const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'});
+const days=d=>Math.max(0,Math.round((Date.parse(today())-Date.parse(d))/864e5))||0;
+const val=(r,k)=>String(r[k]??'');
+const center=v=>{v=v.trim();if(!v)return'';const m=v.match(/^(?:https?:\/\/jindu\.taiduobao\.com\/\S*\/items\/)?(syb-\d+|\d{6,})\/?(?:[?#]\S*)?$/);return m?m[1]:null};
+
+// —— 读写私仓 ——
+const enc=s=>{const u=new TextEncoder().encode(s);let o='';for(let i=0;i<u.length;i+=8192)o+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(o)};
+const dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+async function gh(file,method='GET',body,key=auth){
+  let r;try{r=await fetch(`${API}/repos/${REPO}/contents/data/${file}`,{method,cache:'no-store',signal:AbortSignal.timeout(20000),headers:{...(HOME?{}:{Authorization:'Bearer '+key}),Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body:body&&JSON.stringify(body)})}catch{throw'net'}
+  if(r.ok)return r.json();
+  throw{401:'key',403:'deny',404:'repo',409:'conflict',422:'conflict'}[r.status]||'net';
+}
+const WHY={net:'连不上 GitHub，检查一下网络。',key:'钥匙失效了（可能过期），点「断开」后换一把新的。',repo:'钥匙打不开 reqboard-data 仓库，检查有没有给它加勾。',deny:'GitHub 拒绝了：钥匙没有 Contents 的写权限，或者操作太频繁。',conflict:'数据刚被别处改过，再试一次。'};
+async function pull(key){
+  const j=await gh('ledger.json','GET',null,key),d=JSON.parse(dec(j.content));if(!Array.isArray(d.items))throw'repo';
+  let p=prog;try{p=JSON.parse(dec((await gh('progress.json','GET',null,key)).content))}catch{} // 进度读不到（没同步过、文件坏了）不影响看台账，沿用上次的
+  doc=d;sha=j.sha;prog=p?.items?p:prog;
+}
+// 改动记成 {记录k:{字段:值,'m@提出k':提出记录}}；带 _new 的仓库里没有就新建，已经有了只覆盖，重试不会变成两条
+function apply(r,ch){for(const f in ch){if(f==='_new')continue;if(!f.startsWith('m@')){r[f]=ch[f];continue}const k=f.slice(2);r.mentions=[...(r.mentions||[]).filter(m=>m.k!==k),{k,...ch[f]}]}}
+function put(d,all){
+  for(const k in all){
+    let r=d.items.find(r=>r.k===k);
+    if(!r&&all[k]._new){const n=Math.max(d.next||97,...d.items.map(x=>+x.id.slice(4)+1));d.next=n+1;d.items.push(r={k,id:'REQ-'+String(n).padStart(3,'0'),mentions:[]})}
+    if(r)apply(r,all[k]);
+  }
+  return d;
+}
+function save(k,ch){Object.assign(pend[k]??={},ch);ls(P,pend);show();flush()}
+async function flush(){
+  if(busy||!auth||!doc)return;busy=true;let tries=0,wrote=false;
+  try{
+    while(Object.keys(pend).length){
+      const sent=structuredClone(pend),d=put(structuredClone(doc),sent),ids=Object.keys(sent).map(k=>d.items.find(r=>r.k===k)?.id).filter(Boolean);
+      try{const j=await gh('ledger.json','PUT',{message:'网页更新 '+ids.join(' '),content:enc(JSON.stringify(d,null,1)+'\n'),sha});doc=d;sha=j.content.sha}
+      catch(e){if(e!=='conflict'||++tries>4)throw e;await pull();continue}
+      for(const k in sent){for(const f in sent[k])if(JSON.stringify(pend[k]?.[f])===JSON.stringify(sent[k][f]))delete pend[k][f];if(pend[k]&&!Object.keys(pend[k]).length)delete pend[k]}
+      ls(P,Object.keys(pend).length?pend:null);wrote=true;
+    }
+    note('');if(wrote){toast('已保存');show()}
+  }catch(e){note('刚才的改动还没存进去，已经留在这台设备上。'+(WHY[e]||WHY.net))}
+  busy=false;
+}
+async function refresh(quiet){
+  if(busy||!auth)return;busy=true;
+  try{await pull();note('');show();if(!quiet)toast('已是最新')}catch(e){note((WHY[e]||WHY.net)+(doc?'下面显示的可能不是最新的。':''));if(!doc)$('meta').textContent='没有读到数据'}
+  busy=false;if(doc)flush();
+}
+
+// —— 分类 ——
+const pc=r=>r.center?prog.items[r.center]:null;
+const bad=r=>r.status!==ST[2]&&['stop','none'].includes(pc(r)?.st);
+const group=r=>r.status===ST[2]?2:r.center&&!bad(r)?1:0;
+const still=r=>group(r)===1&&pc(r)?.st==='early'&&days(pc(r).since)>=WAIT;
+const slow=r=>group(r)===0&&!bad(r)&&r.status===ST[1]&&days(r.since)>=WAIT;
+const said=r=>[...(r.mentions||[])].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+const first=r=>said(r).at(-1)?.date||today();
+const shops=r=>new Set((r.mentions||[]).map(m=>m.store).filter(Boolean)).size;
+const rank=r=>pc(r)?.st==='done'?2:still(r)?0:1;
+function found(i){
+  const q=$('q').value.trim().toLowerCase();
+  return rows.filter(r=>group(r)===i&&(!q||[r.id,r.title,r.note,r.why,r.center,...(r.mentions||[]).flatMap(m=>[m.quote,m.store,m.who,m.source])].some(v=>String(v||'').toLowerCase().includes(q))))
+    .sort((a,b)=>(i===1?rank(a)-rank(b):0)||(b.mentions||[]).length-(a.mentions||[]).length||(first(a)<first(b)?-1:first(a)>first(b)?1:0)||(a.id<b.id?-1:1));
+}
+
+// —— 显示 ——
+const typing=()=>$('list').contains(document.activeElement)&&/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName);
+function show(){
+  document.querySelector('.bar').hidden=false;
+  rows=put(structuredClone(doc),pend).items;head();
+  if(typing()){late=true;return} // 正在打字就先不重排，离开输入框再排
+  late=false;layout();
+}
+function head(){
+  $('tabs').replaceChildren(...TAB.map((t,i)=>{const b=btn(`${t} ${rows.filter(r=>group(r)===i).length}`,()=>go(i),'');b.setAttribute('aria-pressed',i===tab);return b}));
+  const n=rows.filter(r=>group(r)===0).length,w=rows.filter(r=>bad(r)||slow(r)).length;
+  $('meta').textContent=(n?`没着落的 ${n} 条`+(w?`，${w} 条要你看一眼`:''):'没有没着落的需求')+(prog.at?`　项目中心进度更新于 ${prog.at.slice(5).replace('-','/')}`:'');
+}
+function go(i){tab=i;head();layout()}
+function layout(){
+  const L=found(tab);
+  $('list').replaceChildren(...L.map(row));$('list').querySelectorAll('.memo').forEach(fit);
+  $('empty').hidden=L.length>0;
+  $('empty').textContent=$('q').value.trim()?'这一栏没有搜到。':['没有没着落的需求。把群里的截图发给 Claude，或者点右上角「新增」。','还没有立项的需求。','还没有决定不做的需求。'][tab];
+  const s=tab===0?rows.filter(still).length:0;
+  $('foot').replaceChildren(...(s?[btn(`另有 ${s} 条立项后超过 ${WAIT} 天没动，点开看`,()=>go(1))]:[]));
+}
+const fit=t=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};
+function field(r,k,t){ // 打字停 1.2 秒或离开输入框时保存
+  let w;t.value=val(r,k);
+  const keep=()=>{clearTimeout(w);const now=rows.find(x=>x.k===r.k);let v=t.value.trim();if(!now)return;
+    if(k==='title'&&!v){t.value=val(now,k);toast('标题不能空');return}
+    if(k==='center'){v=center(v);if(v===null){toast('编号要像 syb-19619 或 10000270，也可以粘链接');return}}
+    if(v!==val(now,k))save(r.k,{[k]:v})};
+  t.addEventListener('input',()=>{clearTimeout(w);if(k!=='center')w=setTimeout(keep,1200)});
+  t.addEventListener('blur',()=>{keep();setTimeout(()=>{if(late&&!typing())show()},150)});
+  if(t.tagName==='INPUT')t.addEventListener('keydown',e=>{if(e.key==='Enter')t.blur()});
+  return t;
+}
+function row(r){
+  const g=group(r),p=pc(r),a=mk('article','row'),num=mk('div','num'),mid=mk('div'),side=mk('div','side'),hd=mk('div','hd'),fl=mk('div','fl');
+  num.append(mk('b','',(r.mentions||[]).length),mk('span','mu','次提出'));
+  const s=btn(r.star?'★':'☆',()=>save(r.k,{star:!r.star}),'star');s.setAttribute('aria-pressed',!!r.star);s.setAttribute('aria-label','重点：'+val(r,'title'));s.title=r.star?'取消重点':'标为重点';
+  hd.append(s,mk('h2','t',val(r,'title')));
+  mid.append(hd,mk('div','mu',[r.id,shops(r)?shops(r)+' 家店':'没写门店',days(first(r))?`${g?'最早提出':'挂了'} ${days(first(r))} 天${g?'前':''}`:'今天提的'].join(' · ')));
+  if(bad(r)){
+    fl.append(mk('span','b r',p.st==='stop'?`${r.center} 在项目中心已终止，要你定`:`项目中心找不到 ${r.center}，核对一下编号`));
+    if(p.st==='stop')fl.append(btn('不做',()=>drop(r)),btn('重新算没人接',()=>save(r.k,{center:'',status:ST[0],since:today(),note:[val(r,'note'),`${r.center} 已终止`].filter(Boolean).join('；')})));
+  }
+  if(slow(r))fl.append(mk('span','b w',`看了 ${days(r.since)} 天还没立项`));
+  if(still(r))fl.append(mk('span','b w',`停在这一步 ${days(p.since)} 天`));
+  if(fl.childNodes.length)mid.append(fl);
+  if(g===2)mid.append(mk('div','why',`原因：${val(r,'why')}（${val(r,'since')}）`));
+  const memo=field(r,'note',mk('textarea','memo'));memo.rows=1;memo.placeholder=g?'备注':'备注：谁在看、看到哪了';memo.setAttribute('aria-label','备注，'+val(r,'title'));memo.addEventListener('input',()=>fit(memo));mid.append(memo);
+  const box=mk('div','box'),more=btn('',()=>{open.has(r.k)?open.delete(r.k):open.add(r.k);turn()},'more');
+  const turn=()=>{const o=open.has(r.k);more.textContent=o?'收起':'看原话、改内容';more.setAttribute('aria-expanded',o);box.hidden=!o};
+  const ul=mk('ul','said');ul.append(...said(r).map(m=>{const li=mk('li');li.append(mk('div','mu',[m.date,m.source,m.who,m.store].filter(Boolean).join(' · ')),mk('p','',m.quote));return li}));
+  const ed=mk('div','ed'),t=mk('label','','标题'),c=mk('label','','项目中心编号或链接');
+  t.append(field(r,'title',mk('input')));const ci=field(r,'center',mk('input'));ci.placeholder='立项后填，进度就自动读';c.append(ci);
+  ed.append(btn('又提了一次',()=>form(r)),t,c);box.append(ul,ed);turn();mid.append(more,box);
+  if(g===0&&!bad(r)){
+    const sel=mk('select');sel.setAttribute('aria-label','状态，'+val(r,'title'));ST.forEach(x=>sel.append(new Option(x,x)));sel.value=ST.includes(r.status)?r.status:ST[0];
+    sel.onchange=()=>{if(sel.value===ST[2]){sel.value=r.status;drop(r)}else save(r.k,{status:sel.value,since:today()})};side.append(sel);
+  }else if(g===1){
+    side.append(mk('span','b '+(p?.st==='done'?'g':'u'),p?p.st==='done'?'已上线':p.nd||'进行中':'等下次更新进度'));
+    const l=mk('div','mu'),x=mk('a','',r.center);x.href='https://jindu.taiduobao.com/spaces/syb/items/'+encodeURIComponent(r.center);x.target='_blank';x.rel='noopener';
+    l.append(x);if(p)l.append(mk('div','',p.ver||(p.st==='done'?'':'还没排版本')));side.append(l);
+  }else if(g===2)side.append(btn('重新算没人接',()=>save(r.k,{status:ST[0],since:today()})));
+  a.append(num,mid,side);return a;
+}
+
+// —— 弹窗 ——
+const dlg=$('dlg'),fm=dlg.firstElementChild;
+function ask(title,parts,ok){
+  const err=mk('span','err');err.setAttribute('role','alert');const act=mk('div','act'),yes=mk('button','btn main','保存');
+  act.append(err,btn('取消',()=>dlg.close()),yes);const h=mk('h2','',title);h.id='dt';fm.replaceChildren(h,...parts,act);
+  fm.onsubmit=e=>{e.preventDefault();const m=ok(Object.fromEntries(new FormData(fm)));if(m)err.textContent=m;else dlg.close()};
+  dlg.showModal();
+}
+const lab=(x,e,name,wide)=>{const l=mk('label',wide?'wide':'',x);e.name=name;l.append(e);return l};
+function drop(r){
+  const t=mk('textarea');t.rows=3;t.placeholder='谁定的、为什么。以后再有人问，就看这里';t.value=val(r,'why');
+  ask('不做：'+val(r,'title'),[lab('原因（必填）',t,'why',1)],v=>{if(!v.why.trim())return'写一下原因再保存';save(r.k,{status:ST[2],why:v.why.trim(),since:today()})});
+}
+function form(r){
+  const inp=(ph,type='text',v='')=>{const i=mk('input');i.type=type;i.placeholder=ph;i.value=v;return i},q=mk('textarea');q.rows=3;q.placeholder='群里怎么说的就怎么写';
+  const s=mk('select');s.append(new Option('选一个',''),...SRC.map(x=>new Option(x,x)));const d=inp('','date',today());d.max=today();
+  ask(r?'又提了一次：'+val(r,'title'):'新增需求',[...(r?[]:[lab('标题（必填）',inp('一句话说清楚要什么'),'title',1)]),lab('原话（必填）',q,'quote',1),lab('来源（必填）',s,'source'),lab('提出日期',d,'date'),lab('门店',inp('可不填'),'store'),lab('提出人',inp('可不填'),'who')],v=>{
+    for(const k in v)v[k]=v[k].trim();
+    if(!r&&!v.title)return'标题还没写';if(!v.quote)return'原话还没写';if(!v.source)return'选一下来源';if(!v.date||v.date>today())return'提出日期不对';
+    const m={['m@'+rid(4)]:{date:v.date,source:v.source,who:v.who,store:v.store,quote:v.quote}};
+    if(r)save(r.k,m);else{tab=0;$('q').value='';save(rid(6),{_new:true,title:v.title,status:ST[0],why:'',since:today(),star:false,center:'',note:'',...m})}
+  });
+}
+
+// —— 导出 Excel：三个分类各一张表 ——
+const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^n>>>1:n>>>1;return n>>>0});
+function zip(files){
+  const E=new TextEncoder(),out=[],dir=[];let at=0;
+  const le=(...a)=>{const b=[];for(const[v,n]of a)for(let i=0;i<n;i++)b.push(v>>>8*i&255);return new Uint8Array(b)};
+  for(const[name,text]of files){
+    const n=E.encode(name),d=E.encode(text);let c=~0;for(const x of d)c=CRC[(c^x)&255]^c>>>8;c=~c>>>0;
+    const h=[[20,2],[0x800,2],[0,2],[0,2],[0x21,2],[c,4],[d.length,4],[d.length,4],[n.length,2],[0,2]];
+    out.push(le([0x04034b50,4],...h),n,d);dir.push(le([0x02014b50,4],[20,2],...h,[0,2],[0,2],[0,2],[0,4],[at,4]),n);at+=30+n.length+d.length;
+  }
+  const size=dir.reduce((s,b)=>s+b.length,0);
+  return new Blob([...out,...dir,le([0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[size,4],[at,4],[0,2])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const X=s=>String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function xlsx(){
+  const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',M='http://schemas.openxmlformats.org/spreadsheetml/2006/main',O='http://schemas.openxmlformats.org/officeDocument/2006/relationships',Q='http://schemas.openxmlformats.org/package/2006/',S='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  const now=r=>{const g=group(r),p=pc(r);return g===1?!p?'等下次更新进度':p.st==='done'?'已上线':p.nd||'进行中':bad(r)?p.st==='stop'?'项目中心已终止':'项目中心找不到编号':r.status};
+  const COL=[['编号',10,r=>r.id],['重点',6,r=>r.star?'是':''],['需求',36,r=>r.title],['状态',16,now],['提出次数',9,r=>(r.mentions||[]).length],['门店数',8,shops],['最早提出',12,first],['已过天数',9,r=>days(first(r))],['每次提出',60,r=>said(r).map(m=>[m.date,m.source,m.who,m.store].filter(Boolean).join(' ')+'：'+m.quote).join('\n')],['备注',28,r=>val(r,'note')],['不做的原因',24,r=>val(r,'why')],['项目中心编号',14,r=>val(r,'center')],['所属版本',24,r=>pc(r)?.ver||'']];
+  const cell=(c,n,v,s)=>{const a=String.fromCharCode(65+c)+n;return typeof v==='number'?`<c r="${a}" s="${s}"><v>${v}</v></c>`:`<c r="${a}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`};
+  const sheet=i=>H+`<worksheet xmlns="${M}"><sheetViews><sheetView showGridLines="0" workbookViewId="0"${i?'':' tabSelected="1"'}><pane xSplit="3" ySplit="1" topLeftCell="D2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols>${COL.map(([,w],c)=>`<col min="${c+1}" max="${c+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1" ht="30" customHeight="1">${COL.map(([t],c)=>cell(c,1,t,1)).join('')}</row>${found(i).map((r,n)=>`<row r="${n+2}">${COL.map(([,,f],c)=>cell(c,n+2,f(r),2)).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  const font=(b,c)=>`<font>${b?'<b/>':''}<sz val="11"/><color rgb="FF${c}"/><name val="微软雅黑"/></font>`,xf=(f,l,b)=>`<xf numFmtId="0" fontId="${f}" fillId="${l}" borderId="${b}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>`;
+  return zip([
+    ['[Content_Types].xml',H+`<Types xmlns="${Q}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${S}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${S}styles+xml"/>${TAB.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${S}worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels',H+`<Relationships xmlns="${Q}relationships"><Relationship Id="rId1" Type="${O}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml',H+`<workbook xmlns="${M}" xmlns:r="${O}"><sheets>${TAB.map((n,i)=>`<sheet name="${n}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels',H+`<Relationships xmlns="${Q}relationships">${TAB.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${O}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId9" Type="${O}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml',H+`<styleSheet xmlns="${M}"><fonts count="2">${font(0,'1E293B')}${font(1,'5B21B6')}</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE9E0FF"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFE3E0EC"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xf(1,2,1)}${xf(0,0,1)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ...TAB.map((_,i)=>[`xl/worksheets/sheet${i+1}.xml`,sheet(i)])]);
+}
+$('ex').onclick=()=>{
+  if(!doc)return toast('数据还没读到');const n=[0,1,2].reduce((s,i)=>s+found(i).length,0);if(!n)return toast('没有可以导出的记录');
+  const a=mk('a');a.href=URL.createObjectURL(xlsx());a.download=`需求台账_${today()}.xlsx`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast(`已导出 ${n} 条`);
+};
+
+// —— 连接 ——
+const old=()=>ls('issueboard.key')?.key;
+function view(){const on=!!auth;$('link').hidden=on;$('app').hidden=$('tools').hidden=!on;$('off').hidden=HOME;document.querySelector('.bar').hidden=!doc;$('reuse').hidden=!old();$('meta').textContent=on?'正在读取…':''}
+async function connect(key){
+  $('lmsg').textContent='正在连接…';$('go').disabled=$('reuse').disabled=true;
+  try{await pull(key);auth=key;ls(K,key);$('key').value='';$('lmsg').textContent='';view();show();flush()}
+  catch(e){$('lmsg').textContent=e==='key'?'钥匙不对或已过期。':WHY[e]||WHY.net}
+  $('go').disabled=$('reuse').disabled=false;
+}
+$('link').onsubmit=e=>{e.preventDefault();const k=$('key').value.trim();k?connect(k):$('lmsg').textContent='先把钥匙粘进来。'};
+$('reuse').onclick=()=>connect(old());
+$('off').onclick=()=>{if(Object.keys(pend).length&&!confirm('还有改动没存进去，断开后会留在这台设备上，重新连接再存。确定断开？'))return;ls(K,null);auth=null;doc=null;view()};
+$('add').onclick=()=>doc?form():toast('数据还没读到');$('re').onclick=()=>refresh();$('again').onclick=()=>refresh(true);
+$('q').oninput=()=>doc&&layout();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dlg.open&&!typing())refresh(true)});
+view();if(auth)refresh(true);
+}
+</script>
+</body>
+</html>
