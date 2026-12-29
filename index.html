@@ -112,7 +112,7 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 <div id="toast" role="status"></div>
 <script>
 {
-const $=i=>document.getElementById(i),ST=['没人接','有人在看','不做'],SRC=['业务群','售后','客户','企微'],TAB=['没着落','已立项','不做'],WAIT=30;
+const $=i=>document.getElementById(i),ST=['待分配','评估中','已关闭'],SRC=['业务群','售后','客户','企微'],TAB=['待分配','已建需求','已关闭'],WAIT=30;
 const HOME=['localhost','127.0.0.1'].includes(location.hostname); // 本机预览：读写都走本机的假仓库，不碰 GitHub
 const REPO='Yamazaki36/reqboard-data',API=HOME?'/api':'https://api.github.com',K='reqboard.key',P='reqboard.pending'+(HOME?'.preview':'');
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}return null};
@@ -200,16 +200,16 @@ function show(){
 function head(){
   $('tabs').replaceChildren(...TAB.map((t,i)=>{const b=btn(`${t} ${rows.filter(r=>group(r)===i).length}`,()=>go(i),'');b.setAttribute('aria-pressed',i===tab);return b}));
   const n=rows.filter(r=>group(r)===0).length,w=rows.filter(r=>bad(r)||slow(r)).length;
-  $('meta').textContent=(n?`没着落的 ${n} 条`+(w?`，${w} 条要你看一眼`:''):'没有没着落的需求')+(prog.at?`　项目中心进度更新于 ${prog.at.slice(5).replace('-','/')}`:'');
+  $('meta').textContent=(n?`待分配 ${n} 条`+(w?`，${w} 条要你看一眼`:''):'没有待分配的需求')+(prog.at?`　项目中心进度更新于 ${prog.at.slice(5).replace('-','/')}`:'');
 }
 function go(i){tab=i;head();layout()}
 function layout(){
   const L=found(tab);
   $('list').replaceChildren(...L.map(row));$('list').querySelectorAll('.memo').forEach(fit);
   $('empty').hidden=L.length>0;
-  $('empty').textContent=$('q').value.trim()?'这一栏没有搜到。':['没有没着落的需求。把群里的截图发给 Claude，或者点右上角「新增」。','还没有立项的需求。','还没有决定不做的需求。'][tab];
+  $('empty').textContent=$('q').value.trim()?'这一栏没有搜到。':['没有待分配的需求。把群里的截图发给 Claude，或者点右上角「新增」。','还没有已建的需求。','还没有关闭的需求。'][tab];
   const s=tab===0?rows.filter(still).length:0;
-  $('foot').replaceChildren(...(s?[btn(`另有 ${s} 条立项后超过 ${WAIT} 天没动，点开看`,()=>go(1))]:[]));
+  $('foot').replaceChildren(...(s?[btn(`另有 ${s} 条建了需求后超过 ${WAIT} 天没动，点开看`,()=>go(1))]:[]));
 }
 const fit=t=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};
 function field(r,k,t){ // 打字停 1.2 秒或离开输入框时保存
@@ -231,18 +231,18 @@ function row(r){
   mid.append(hd,mk('div','mu',[r.id,shops(r)?shops(r)+' 家店':'没写门店',days(first(r))?`${g?'最早提出':'挂了'} ${days(first(r))} 天${g?'前':''}`:'今天提的'].join(' · ')));
   if(bad(r)){
     fl.append(mk('span','b r',p.st==='stop'?`${r.center} 在项目中心已终止，要你定`:`项目中心找不到 ${r.center}，核对一下编号`));
-    if(p.st==='stop')fl.append(btn('不做',()=>drop(r)),btn('重新算没人接',()=>save(r.k,{center:'',status:ST[0],since:today(),note:[val(r,'note'),`${r.center} 已终止`].filter(Boolean).join('；')})));
+    if(p.st==='stop')fl.append(btn('关闭',()=>drop(r)),btn('重新打开',()=>save(r.k,{center:'',status:ST[0],since:today(),note:[val(r,'note'),`${r.center} 已终止`].filter(Boolean).join('；')})));
   }
-  if(slow(r))fl.append(mk('span','b w',`看了 ${days(r.since)} 天还没立项`));
+  if(slow(r))fl.append(mk('span','b w',`评估 ${days(r.since)} 天还没建需求`));
   if(still(r))fl.append(mk('span','b w',`停在这一步 ${days(p.since)} 天`));
   if(fl.childNodes.length)mid.append(fl);
   if(g===2)mid.append(mk('div','why',`原因：${val(r,'why')}（${val(r,'since')}）`));
-  const memo=field(r,'note',mk('textarea','memo'));memo.rows=1;memo.placeholder=g?'备注':'备注：谁在看、看到哪了';memo.setAttribute('aria-label','备注，'+val(r,'title'));memo.addEventListener('input',()=>fit(memo));mid.append(memo);
+  const memo=field(r,'note',mk('textarea','memo'));memo.rows=1;memo.placeholder=g?'备注':'备注：谁在评估、到哪了';memo.setAttribute('aria-label','备注，'+val(r,'title'));memo.addEventListener('input',()=>fit(memo));mid.append(memo);
   const box=mk('div','box'),more=btn('',()=>{open.has(r.k)?open.delete(r.k):open.add(r.k);turn()},'more');
   const turn=()=>{const o=open.has(r.k);more.textContent=o?'收起':'看原话、改内容';more.setAttribute('aria-expanded',o);box.hidden=!o};
   const ul=mk('ul','said');ul.append(...said(r).map(m=>{const li=mk('li');li.append(mk('div','mu',[m.date,m.source,m.who,m.store].filter(Boolean).join(' · ')),mk('p','',m.quote));return li}));
   const ed=mk('div','ed'),t=mk('label','','标题'),c=mk('label','','项目中心编号或链接');
-  t.append(field(r,'title',mk('input')));const ci=field(r,'center',mk('input'));ci.placeholder='立项后填，进度就自动读';c.append(ci);
+  t.append(field(r,'title',mk('input')));const ci=field(r,'center',mk('input'));ci.placeholder='建了需求后填，进度就自动读';c.append(ci);
   ed.append(btn('又提了一次',()=>form(r)),t,c);box.append(ul,ed);turn();mid.append(more,box);
   if(g===0&&!bad(r)){
     const sel=mk('select');sel.setAttribute('aria-label','状态，'+val(r,'title'));ST.forEach(x=>sel.append(new Option(x,x)));sel.value=ST.includes(r.status)?r.status:ST[0];
@@ -251,7 +251,7 @@ function row(r){
     side.append(mk('span','b '+(p?.st==='done'?'g':'u'),p?p.st==='done'?'已上线':p.nd||'进行中':'等下次更新进度'));
     const l=mk('div','mu'),x=mk('a','',r.center);x.href='https://jindu.taiduobao.com/spaces/syb/items/'+encodeURIComponent(r.center);x.target='_blank';x.rel='noopener';
     l.append(x);if(p)l.append(mk('div','',p.ver||(p.st==='done'?'':'还没排版本')));side.append(l);
-  }else if(g===2)side.append(btn('重新算没人接',()=>save(r.k,{status:ST[0],since:today()})));
+  }else if(g===2)side.append(btn('重新打开',()=>save(r.k,{status:ST[0],since:today()})));
   a.append(num,mid,side);return a;
 }
 
@@ -266,7 +266,7 @@ function ask(title,parts,ok){
 const lab=(x,e,name,wide)=>{const l=mk('label',wide?'wide':'',x);e.name=name;l.append(e);return l};
 function drop(r){
   const t=mk('textarea');t.rows=3;t.placeholder='谁定的、为什么。以后再有人问，就看这里';t.value=val(r,'why');
-  ask('不做：'+val(r,'title'),[lab('原因（必填）',t,'why',1)],v=>{if(!v.why.trim())return'写一下原因再保存';save(r.k,{status:ST[2],why:v.why.trim(),since:today()})});
+  ask('关闭：'+val(r,'title'),[lab('原因（必填）',t,'why',1)],v=>{if(!v.why.trim())return'写一下原因再保存';save(r.k,{status:ST[2],why:v.why.trim(),since:today()})});
 }
 function form(r){
   const inp=(ph,type='text',v='')=>{const i=mk('input');i.type=type;i.placeholder=ph;i.value=v;return i},q=mk('textarea');q.rows=3;q.placeholder='群里怎么说的就怎么写';
@@ -296,7 +296,7 @@ const X=s=>String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,'').rep
 function xlsx(){
   const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',M='http://schemas.openxmlformats.org/spreadsheetml/2006/main',O='http://schemas.openxmlformats.org/officeDocument/2006/relationships',Q='http://schemas.openxmlformats.org/package/2006/',S='application/vnd.openxmlformats-officedocument.spreadsheetml.';
   const now=r=>{const g=group(r),p=pc(r);return g===1?!p?'等下次更新进度':p.st==='done'?'已上线':p.nd||'进行中':bad(r)?p.st==='stop'?'项目中心已终止':'项目中心找不到编号':r.status};
-  const COL=[['编号',10,r=>r.id],['重点',6,r=>r.star?'是':''],['需求',36,r=>r.title],['状态',16,now],['提出次数',9,r=>(r.mentions||[]).length],['门店数',8,shops],['最早提出',12,first],['已过天数',9,r=>days(first(r))],['每次提出',60,r=>said(r).map(m=>[m.date,m.source,m.who,m.store].filter(Boolean).join(' ')+'：'+m.quote).join('\n')],['备注',28,r=>val(r,'note')],['不做的原因',24,r=>val(r,'why')],['项目中心编号',14,r=>val(r,'center')],['所属版本',24,r=>pc(r)?.ver||'']];
+  const COL=[['编号',10,r=>r.id],['重点',6,r=>r.star?'是':''],['需求',36,r=>r.title],['状态',16,now],['提出次数',9,r=>(r.mentions||[]).length],['门店数',8,shops],['最早提出',12,first],['已过天数',9,r=>days(first(r))],['每次提出',60,r=>said(r).map(m=>[m.date,m.source,m.who,m.store].filter(Boolean).join(' ')+'：'+m.quote).join('\n')],['备注',28,r=>val(r,'note')],['关闭原因',24,r=>val(r,'why')],['项目中心编号',14,r=>val(r,'center')],['所属版本',24,r=>pc(r)?.ver||'']];
   const cell=(c,n,v,s)=>{const a=String.fromCharCode(65+c)+n;return typeof v==='number'?`<c r="${a}" s="${s}"><v>${v}</v></c>`:`<c r="${a}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`};
   const sheet=i=>H+`<worksheet xmlns="${M}"><sheetViews><sheetView showGridLines="0" workbookViewId="0"${i?'':' tabSelected="1"'}><pane xSplit="3" ySplit="1" topLeftCell="D2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols>${COL.map(([,w],c)=>`<col min="${c+1}" max="${c+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1" ht="30" customHeight="1">${COL.map(([t],c)=>cell(c,1,t,1)).join('')}</row>${found(i).map((r,n)=>`<row r="${n+2}">${COL.map(([,,f],c)=>cell(c,n+2,f(r),2)).join('')}</row>`).join('')}</sheetData></worksheet>`;
   const font=(b,c)=>`<font>${b?'<b/>':''}<sz val="11"/><color rgb="FF${c}"/><name val="微软雅黑"/></font>`,xf=(f,l,b)=>`<xf numFmtId="0" fontId="${f}" fillId="${l}" borderId="${b}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>`;
