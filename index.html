@@ -42,16 +42,17 @@ h2.t{font-size:17px;line-height:1.45;margin:0;overflow-wrap:anywhere}
 .b.w{background:var(--amberb);color:var(--amber)}.b.r{background:var(--redb);color:var(--red)}.b.u{background:var(--blueb);color:var(--blue)}.b.g{background:var(--greenb);color:var(--green)}
 .fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
 .fl .btn{min-height:32px;padding:0 10px;font-size:13px}
+.lk{display:flex;flex-wrap:wrap;gap:2px 20px;margin-top:4px;font-size:14px}.lk span{display:inline-flex;flex-wrap:wrap;gap:0 10px;align-items:center;color:var(--mute)}.lk a{padding:3px 0;overflow-wrap:anywhere}.lk .more{min-height:0;padding:3px 0}
 .why{margin-top:4px;overflow-wrap:anywhere;white-space:pre-wrap}
 .memo{display:block;width:calc(100% + 14px);margin:4px -7px 0;padding:4px 6px;border:1px solid transparent;border-radius:6px;background:none;resize:none;overflow:hidden;min-height:33px}
 .memo:hover{border-color:var(--line)}.memo:focus{border-color:var(--vio);outline:none}
-.memo::placeholder,#dlg ::placeholder,.ed ::placeholder{color:var(--mute);opacity:.8}
+.memo::placeholder,#dlg ::placeholder,.ed ::placeholder,.said ::placeholder{color:var(--mute);opacity:.8}
 .side select{width:100%;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 8px;cursor:pointer}
 .side .mu{margin-top:6px;overflow-wrap:anywhere}
 .more{border:0;background:none;color:var(--vio);padding:4px 0;font-size:14px;cursor:pointer;min-height:32px}
 .box{margin-top:4px}
 .said{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}
-.said li{padding:5px 0}.said p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.said li{padding:5px 0}.said label{display:block;font-size:13px;color:var(--mute);margin-top:4px}.said input{display:block;width:100%;margin-top:2px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:5px 10px;font-size:14px}.said p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .ed{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px 14px;margin-top:12px}
 .ed .btn{justify-self:start;grid-column:1/-1;order:-1}
 .ed label,#dlg label,#link label{display:block;font-size:13px;color:var(--mute)}
@@ -79,7 +80,7 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 .side{grid-column:2}.side select{height:44px;font-size:16px}
 .memo{font-size:16px;width:100%;margin:6px 0 0;border-color:var(--line);min-height:42px;padding:8px}
 .star{width:32px;height:32px}
-.ed{grid-template-columns:minmax(0,1fr)}.ed input,#dlg input,#dlg select,#dlg textarea,#link input{font-size:16px;min-height:44px}
+.ed{grid-template-columns:minmax(0,1fr)}.said input,.ed input,#dlg input,#dlg select,#dlg textarea,#link input{font-size:16px;min-height:44px}
 .fl .btn,.act .btn,.more{min-height:44px}
 #dlg form{padding:16px}
 }
@@ -127,6 +128,9 @@ const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'}
 const days=d=>Math.max(0,Math.round((Date.parse(today())-Date.parse(d))/864e5))||0;
 const val=(r,k)=>String(r[k]??'');
 const center=v=>{v=v.trim();if(!v)return'';const m=v.match(/^(?:https?:\/\/jindu\.taiduobao\.com\/\S*\/items\/)?(syb-\d+|\d{6,})\/?(?:[?#]\S*)?$/);return m?m[1]:null};
+const CENTER='https://jindu.taiduobao.com/spaces/syb/items/';
+const url=v=>{v=v.trim();if(!v)return'';const m=v.match(/https?:\/\/[^\s，。；、）】」]+/);return m&&URL.canParse(m[0])?m[0]:null}; // 飞书复制出来常带标题，只取链接
+const ln=(x,h)=>{const a=mk('a','',x);a.href=h;a.target='_blank';a.rel='noopener';return a};
 
 // —— 读写私仓 ——
 const enc=s=>{const u=new TextEncoder().encode(s);let o='';for(let i=0;i<u.length;i+=8192)o+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(o)};
@@ -185,7 +189,7 @@ const shops=r=>new Set((r.mentions||[]).map(m=>m.store).filter(Boolean)).size;
 const rank=r=>pc(r)?.st==='done'?2:still(r)?0:1;
 function found(i){
   const q=$('q').value.trim().toLowerCase();
-  return rows.filter(r=>group(r)===i&&(!q||[r.id,r.title,r.note,r.why,r.center,...(r.mentions||[]).flatMap(m=>[m.quote,m.store,m.who,m.source])].some(v=>String(v||'').toLowerCase().includes(q))))
+  return rows.filter(r=>group(r)===i&&(!q||[r.id,r.title,r.note,r.why,r.center,...(r.mentions||[]).flatMap(m=>[m.quote,m.store,m.who,m.source,m.link])].some(v=>String(v||'').toLowerCase().includes(q))))
     .sort((a,b)=>(i===1?rank(a)-rank(b):0)||(b.mentions||[]).length-(a.mentions||[]).length||(first(a)<first(b)?-1:first(a)>first(b)?1:0)||(a.id<b.id?-1:1));
 }
 
@@ -223,12 +227,30 @@ function field(r,k,t){ // 打字停 1.2 秒或离开输入框时保存
   if(t.tagName==='INPUT')t.addEventListener('keydown',e=>{if(e.key==='Enter')t.blur()});
   return t;
 }
+function from(r,m){ // 一条提出记录的来源链接，离开输入框时保存
+  const l=mk('label','','来源链接'),t=mk('input');t.value=m.link||'';t.placeholder='粘贴飞书文档、表格的链接';l.append(t);
+  t.addEventListener('blur',()=>{
+    const v=url(t.value),now=rows.find(x=>x.k===r.k)?.mentions.find(x=>x.k===m.k);
+    if(v===null)toast('链接要以 http 开头');else if(now&&v!==(now.link||'')){const{k,...o}=now;save(r.k,{['m@'+k]:{...o,link:v}})}
+    setTimeout(()=>{if(late&&!typing())show()},150)});
+  t.addEventListener('keydown',e=>{if(e.key==='Enter')t.blur()});
+  return l;
+}
+function links(r,edit){
+  const d=mk('div','lk'),s=mk('span','','来源'),c=mk('span','','项目中心'),L=new Map();
+  for(const m of said(r))if(url(m.link||''))L.set(m.link+' '+(m.store||m.who||m.source),m);
+  for(const m of L.values())s.append(ln(m.store||m.who||m.source,url(m.link)));
+  if(!L.size)s.append(btn('填链接',()=>edit('.said input'),'more'));
+  c.append(r.center?ln(r.center,CENTER+encodeURIComponent(r.center)):btn('填链接',()=>edit('.ed label:last-child input'),'more'));
+  d.append(s);if(r.center||group(r)!==2)d.append(c);return d;
+}
 function row(r){
   const g=group(r),p=pc(r),a=mk('article','row'),num=mk('div','num'),mid=mk('div'),side=mk('div','side'),hd=mk('div','hd'),fl=mk('div','fl');
   num.append(mk('b','',(r.mentions||[]).length),mk('span','mu','次提出'));
   const s=btn(r.star?'★':'☆',()=>save(r.k,{star:!r.star}),'star');s.setAttribute('aria-pressed',!!r.star);s.setAttribute('aria-label','重点：'+val(r,'title'));s.title=r.star?'取消重点':'标为重点';
   hd.append(s,mk('h2','t',val(r,'title')));
   mid.append(hd,mk('div','mu',[r.id,shops(r)?shops(r)+' 家店':'没写门店',days(first(r))?`${g?'最早提出':'挂了'} ${days(first(r))} 天${g?'前':''}`:'今天提的'].join(' · ')));
+  mid.append(links(r,q=>{open.add(r.k);turn();a.querySelector(q)?.focus()}));
   if(bad(r)){
     fl.append(mk('span','b r',p.st==='stop'?`${r.center} 在项目中心已终止，要你定`:`项目中心找不到 ${r.center}，核对一下编号`));
     if(p.st==='stop')fl.append(btn('关闭',()=>drop(r)),btn('重新打开',()=>save(r.k,{center:'',status:ST[0],since:today(),note:[val(r,'note'),`${r.center} 已终止`].filter(Boolean).join('；')})));
@@ -240,7 +262,7 @@ function row(r){
   const memo=field(r,'note',mk('textarea','memo'));memo.rows=1;memo.placeholder=g?'备注':'备注：谁在评估、到哪了';memo.setAttribute('aria-label','备注，'+val(r,'title'));memo.addEventListener('input',()=>fit(memo));mid.append(memo);
   const box=mk('div','box'),more=btn('',()=>{open.has(r.k)?open.delete(r.k):open.add(r.k);turn()},'more');
   const turn=()=>{const o=open.has(r.k);more.textContent=o?'收起':'看原话、改内容';more.setAttribute('aria-expanded',o);box.hidden=!o};
-  const ul=mk('ul','said');ul.append(...said(r).map(m=>{const li=mk('li');li.append(mk('div','mu',[m.date,m.source,m.who,m.store].filter(Boolean).join(' · ')),mk('p','',m.quote));return li}));
+  const ul=mk('ul','said');ul.append(...said(r).map(m=>{const li=mk('li');li.append(mk('div','mu',[m.date,m.source,m.who,m.store].filter(Boolean).join(' · ')),mk('p','',m.quote),from(r,m));return li}));
   const ed=mk('div','ed'),t=mk('label','','标题'),c=mk('label','','项目中心编号或链接');
   t.append(field(r,'title',mk('input')));const ci=field(r,'center',mk('input'));ci.placeholder='建了需求后填，进度就自动读';c.append(ci);
   ed.append(btn('又提了一次',()=>form(r)),t,c);box.append(ul,ed);turn();mid.append(more,box);
@@ -249,8 +271,7 @@ function row(r){
     sel.onchange=()=>{if(sel.value===ST[2]){sel.value=r.status;drop(r)}else save(r.k,{status:sel.value,since:today()})};side.append(sel);
   }else if(g===1){
     side.append(mk('span','b '+(p?.st==='done'?'g':'u'),p?p.st==='done'?'已上线':p.nd||'进行中':'等下次更新进度'));
-    const l=mk('div','mu'),x=mk('a','',r.center);x.href='https://jindu.taiduobao.com/spaces/syb/items/'+encodeURIComponent(r.center);x.target='_blank';x.rel='noopener';
-    l.append(x);if(p)l.append(mk('div','',p.ver||(p.st==='done'?'':'还没排版本')));side.append(l);
+    if(p)side.append(mk('div','mu',p.ver||(p.st==='done'?'':'还没排版本')));
   }else if(g===2)side.append(btn('重新打开',()=>save(r.k,{status:ST[0],since:today()})));
   a.append(num,mid,side);return a;
 }
@@ -271,10 +292,11 @@ function drop(r){
 function form(r){
   const inp=(ph,type='text',v='')=>{const i=mk('input');i.type=type;i.placeholder=ph;i.value=v;return i},q=mk('textarea');q.rows=3;q.placeholder='群里怎么说的就怎么写';
   const s=mk('select');s.append(new Option('选一个',''),...SRC.map(x=>new Option(x,x)));const d=inp('','date',today());d.max=today();
-  ask(r?'又提了一次：'+val(r,'title'):'新增需求',[...(r?[]:[lab('标题（必填）',inp('一句话说清楚要什么'),'title',1)]),lab('原话（必填）',q,'quote',1),lab('来源（必填）',s,'source'),lab('提出日期',d,'date'),lab('门店',inp('可不填'),'store'),lab('提出人',inp('可不填'),'who')],v=>{
+  ask(r?'又提了一次：'+val(r,'title'):'新增需求',[...(r?[]:[lab('标题（必填）',inp('一句话说清楚要什么'),'title',1)]),lab('原话（必填）',q,'quote',1),lab('来源（必填）',s,'source'),lab('提出日期',d,'date'),lab('门店',inp('可不填'),'store'),lab('提出人',inp('可不填'),'who'),lab('来源链接',inp('飞书文档、表格的链接，可不填'),'link',1)],v=>{
     for(const k in v)v[k]=v[k].trim();
     if(!r&&!v.title)return'标题还没写';if(!v.quote)return'原话还没写';if(!v.source)return'选一下来源';if(!v.date||v.date>today())return'提出日期不对';
-    const m={['m@'+rid(4)]:{date:v.date,source:v.source,who:v.who,store:v.store,quote:v.quote}};
+    const link=url(v.link);if(link===null)return'来源链接要以 http 开头';
+    const m={['m@'+rid(4)]:{date:v.date,source:v.source,who:v.who,store:v.store,quote:v.quote,link}};
     if(r)save(r.k,m);else{tab=0;$('q').value='';save(rid(6),{_new:true,title:v.title,status:ST[0],why:'',since:today(),star:false,center:'',note:'',...m})}
   });
 }
@@ -296,7 +318,7 @@ const X=s=>String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,'').rep
 function xlsx(){
   const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',M='http://schemas.openxmlformats.org/spreadsheetml/2006/main',O='http://schemas.openxmlformats.org/officeDocument/2006/relationships',Q='http://schemas.openxmlformats.org/package/2006/',S='application/vnd.openxmlformats-officedocument.spreadsheetml.';
   const now=r=>{const g=group(r),p=pc(r);return g===1?!p?'等下次更新进度':p.st==='done'?'已上线':p.nd||'进行中':bad(r)?p.st==='stop'?'项目中心已终止':'项目中心找不到编号':r.status};
-  const COL=[['编号',10,r=>r.id],['重点',6,r=>r.star?'是':''],['需求',36,r=>r.title],['状态',16,now],['提出次数',9,r=>(r.mentions||[]).length],['门店数',8,shops],['最早提出',12,first],['已过天数',9,r=>days(first(r))],['每次提出',60,r=>said(r).map(m=>[m.date,m.source,m.who,m.store].filter(Boolean).join(' ')+'：'+m.quote).join('\n')],['备注',28,r=>val(r,'note')],['关闭原因',24,r=>val(r,'why')],['项目中心编号',14,r=>val(r,'center')],['所属版本',24,r=>pc(r)?.ver||'']];
+  const COL=[['编号',10,r=>r.id],['重点',6,r=>r.star?'是':''],['需求',36,r=>r.title],['状态',16,now],['提出次数',9,r=>(r.mentions||[]).length],['门店数',8,shops],['最早提出',12,first],['已过天数',9,r=>days(first(r))],['每次提出',60,r=>said(r).map(m=>[m.date,m.source,m.who,m.store].filter(Boolean).join(' ')+'：'+m.quote).join('\n')],['备注',28,r=>val(r,'note')],['关闭原因',24,r=>val(r,'why')],['来源链接',40,r=>[...new Set(said(r).map(m=>m.link).filter(Boolean))].join('\n')],['项目中心编号',14,r=>val(r,'center')],['项目中心链接',40,r=>r.center?CENTER+r.center:''],['所属版本',24,r=>pc(r)?.ver||'']];
   const cell=(c,n,v,s)=>{const a=String.fromCharCode(65+c)+n;return typeof v==='number'?`<c r="${a}" s="${s}"><v>${v}</v></c>`:`<c r="${a}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`};
   const sheet=i=>H+`<worksheet xmlns="${M}"><sheetViews><sheetView showGridLines="0" workbookViewId="0"${i?'':' tabSelected="1"'}><pane xSplit="3" ySplit="1" topLeftCell="D2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols>${COL.map(([,w],c)=>`<col min="${c+1}" max="${c+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1" ht="30" customHeight="1">${COL.map(([t],c)=>cell(c,1,t,1)).join('')}</row>${found(i).map((r,n)=>`<row r="${n+2}">${COL.map(([,,f],c)=>cell(c,n+2,f(r),2)).join('')}</row>`).join('')}</sheetData></worksheet>`;
   const font=(b,c)=>`<font>${b?'<b/>':''}<sz val="11"/><color rgb="FF${c}"/><name val="微软雅黑"/></font>`,xf=(f,l,b)=>`<xf numFmtId="0" fontId="${f}" fillId="${l}" borderId="${b}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>`;
