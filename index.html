@@ -33,6 +33,7 @@ main{max-width:1080px;margin:auto;padding:16px 24px 48px}
 #list:empty{display:none}
 .row{display:grid;grid-template-columns:72px minmax(0,1fr) 168px;gap:4px 18px;padding:18px 20px}
 .row+.row{border-top:1px solid var(--line)}
+.fold>summary{padding:14px 20px;color:var(--mute);cursor:pointer}.fold>summary:hover{color:var(--ink)}.row+.fold,.fold>.row{border-top:1px solid var(--line)}
 .num{text-align:center}.num b{display:block;font-size:26px;line-height:1.15;font-weight:600}
 .hd{display:flex;gap:6px;align-items:flex-start}
 h2.t{font-size:17px;line-height:1.45;margin:0;overflow-wrap:anywhere}
@@ -113,11 +114,11 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 <div id="toast" role="status"></div>
 <script>
 {
-const $=i=>document.getElementById(i),ST=['待分配','评估中','已关闭'],SRC=['业务群','售后','客户','企微'],TAB=['待分配','已建需求','已关闭'],WAIT=30;
+const $=i=>document.getElementById(i),ST=['待分配','评估中','已关闭'],SRC=['业务群','售后','客户','企微'],TAB=['待分配','已建需求','已关闭'],WAIT=30,FOLD=50;
 const HOME=['localhost','127.0.0.1'].includes(location.hostname); // 本机预览：读写都走本机的假仓库，不碰 GitHub
 const REPO='Yamazaki36/reqboard-data',API=HOME?'/api':'https://api.github.com',K='reqboard.key',P='reqboard.pending'+(HOME?'.preview':'');
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}return null};
-let auth=HOME?'preview':ls(K),pend=ls(P)||{},doc=null,sha='',prog={at:'',items:{}},rows=[],tab=0,busy=false,late=false,tmr;
+let auth=HOME?'preview':ls(K),pend=ls(P)||{},doc=null,sha='',prog={at:'',items:{}},rows=[],tab=0,busy=false,late=false,unfold=false,tmr;
 const open=new Set();
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const btn=(x,f,c='btn')=>{const b=mk('button',c,x);b.type='button';b.onclick=f;return b};
@@ -186,11 +187,24 @@ const slow=r=>group(r)===0&&!bad(r)&&r.status===ST[1]&&days(r.since)>=WAIT;
 const said=r=>[...(r.mentions||[])].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
 const first=r=>said(r).at(-1)?.date||today();
 const shops=r=>new Set((r.mentions||[]).map(m=>m.store).filter(Boolean)).size;
-const rank=r=>pc(r)?.st==='done'?2:still(r)?0:1;
+const rank=r=>pc(r)?.st==='done'?1:0;
+// 待分配、没标重点，最后一次提出也超过 50 天的：不一定做了，折叠起来；又有人提就回来
+const cold=r=>group(r)===0&&!bad(r)&&!r.star&&r.status!==ST[1]&&days(said(r)[0]?.date||today())>FOLD;
+// 同步给客户的上线时间：承诺追踪里登记过的最准，其次备注里的「承诺 1 月中」，再没有就看所属版本的发布日；写了「已过期」的不算
+const due=r=>{
+  const p=pc(r),t=val(r,'note'),m=/已过期/.test(t)?null:t.match(/承诺\D{0,8}(?:(\d{4}) ?[-年] ?)?(\d{1,2})(?: ?月 ?|-)(中下旬|[上中下]旬|[初中底]|\d{1,2}(?!\d))?/);
+  if(p?.pd)return p.pd;
+  if(m&&m[2]>0&&m[2]<13){
+    const at=said(r)[0]?.date||today(),y=+m[1]||+at.slice(0,4)+(+m[2]<+at.slice(5,7)?1:0),end=new Date(Date.UTC(y,+m[2],0)).getUTCDate();
+    const d=+m[3]||{初:10,上旬:10,中:15,中旬:15,中下旬:25}[m[3]]||end;
+    return`${y}-${m[2].padStart(2,'0')}-${String(Math.min(d,end)).padStart(2,'0')}`;
+  }
+  return p?.ver?.match(/\d{4}-\d\d-\d\d/)?.[0]||'9';
+};
 function found(i){
   const q=$('q').value.trim().toLowerCase();
   return rows.filter(r=>group(r)===i&&(!q||[r.id,r.title,r.note,r.why,r.center,...(r.mentions||[]).flatMap(m=>[m.quote,m.store,m.who,m.source,m.link])].some(v=>String(v||'').toLowerCase().includes(q))))
-    .sort((a,b)=>(i===1?rank(a)-rank(b):0)||(b.mentions||[]).length-(a.mentions||[]).length||(first(a)<first(b)?-1:first(a)>first(b)?1:0)||(a.id<b.id?-1:1));
+    .sort((a,b)=>(i===1?rank(a)-rank(b)||due(a).localeCompare(due(b)):0)||(b.mentions||[]).length-(a.mentions||[]).length||(first(a)<first(b)?-1:first(a)>first(b)?1:0)||(a.id<b.id?-1:1));
 }
 
 // —— 显示 ——
@@ -208,12 +222,17 @@ function head(){
 }
 function go(i){tab=i;head();layout()}
 function layout(){
-  const L=found(tab);
-  $('list').replaceChildren(...L.map(row));$('list').querySelectorAll('.memo').forEach(fit);
+  const L=found(tab),C=tab===0&&!$('q').value.trim()?L.filter(cold):[]; // 搜索时不折叠
+  $('list').replaceChildren(...L.filter(r=>!C.includes(r)).map(row));
+  if(C.length){
+    const d=mk('details','fold');d.open=unfold;d.append(mk('summary','',`超过 ${FOLD} 天没人再提的 ${C.length} 条，不一定做`),...C.map(row));
+    d.ontoggle=()=>{unfold=d.open;d.querySelectorAll('.memo').forEach(fit)};$('list').append(d);
+  }
+  $('list').querySelectorAll('.memo').forEach(fit);
   $('empty').hidden=L.length>0;
   $('empty').textContent=$('q').value.trim()?'这一栏没有搜到。':['没有待分配的需求。把群里的截图发给 Claude，或者点右上角「新增」。','还没有已建的需求。','还没有关闭的需求。'][tab];
   const s=tab===0?rows.filter(still).length:0;
-  $('foot').replaceChildren(...(s?[btn(`另有 ${s} 条建了需求后超过 ${WAIT} 天没动，点开看`,()=>go(1))]:[]));
+  $('foot').replaceChildren(...(s?[btn(`另有 ${s} 条建了需求后超过 ${WAIT} 天没动，点开看`,()=>{go(1);$('list').querySelector('.still')?.scrollIntoView({block:'center'})})]:[]));
 }
 const fit=t=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};
 function field(r,k,t){ // 打字停 1.2 秒或离开输入框时保存
@@ -257,7 +276,7 @@ function row(r){
     if(p.st==='stop')fl.append(btn('关闭',()=>drop(r)),btn('重新打开',()=>save(r.k,{center:'',status:ST[0],since:today(),note:[val(r,'note'),`${r.center} 已终止`].filter(Boolean).join('；')})));
   }
   if(slow(r))fl.append(mk('span','b w',`评估 ${days(r.since)} 天还没建需求`));
-  if(still(r))fl.append(mk('span','b w',`停在这一步 ${days(p.since)} 天`));
+  if(still(r))a.classList.add('still'),fl.append(mk('span','b w',`停在这一步 ${days(p.since)} 天`));
   if(fl.childNodes.length)mid.append(fl);
   if(g===2)mid.append(mk('div','why',`原因：${val(r,'why')}（${val(r,'since')}）`));
   const memo=field(r,'note',mk('textarea','memo'));memo.rows=1;memo.placeholder=g?'备注':'备注：谁在评估、到哪了';memo.setAttribute('aria-label','备注，'+val(r,'title'));memo.addEventListener('input',()=>fit(memo));mid.append(memo);
