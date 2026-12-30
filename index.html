@@ -52,7 +52,7 @@ h2.t{font-size:17px;line-height:1.45;margin:0;overflow-wrap:anywhere}
 .more{border:0;background:none;color:var(--vio);padding:4px 0;font-size:14px;cursor:pointer;min-height:32px}
 .box{margin-top:4px}
 .said{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}
-.said li{padding:5px 0}.said label{display:block;font-size:13px;color:var(--mute);margin-top:4px}.said input{display:block;width:100%;margin-top:2px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:5px 10px;font-size:14px}.said p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.said li{padding:5px 0}.said label{display:block;width:100%;font-size:13px;color:var(--mute);margin-top:4px}.said input{display:block;width:100%;margin-top:2px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:5px 10px;font-size:14px}.said p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .ed{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px 14px;margin-top:12px}
 .ed .btn{justify-self:start;grid-column:1/-1;order:-1}
 .ed label,#dlg label,#link label{display:block;font-size:13px;color:var(--mute)}
@@ -227,14 +227,15 @@ function field(r,k,t){ // 打字停 1.2 秒或离开输入框时保存
   if(t.tagName==='INPUT')t.addEventListener('keydown',e=>{if(e.key==='Enter')t.blur()});
   return t;
 }
-function from(r,m){ // 一条提出记录的来源链接，离开输入框时保存
-  const l=mk('label','','来源链接'),t=mk('input');t.value=m.link||'';t.placeholder='粘贴飞书文档、表格的链接';l.append(t);
+function from(r,m){ // 一条提出记录的来源链接：有链接就显示成可点的短链接，点「修改」才出输入框，离开时保存
+  const d=mk('div','lk'),l=mk('label','','来源链接'),t=mk('input'),h=url(m.link||'');t.placeholder='粘贴飞书文档、表格的链接';l.append(t);
+  const rest=()=>{t.value=m.link||'';h?d.replaceChildren(ln('打开来源文档',h),btn('修改',()=>{d.replaceChildren(l);t.focus();t.select()},'more')):d.replaceChildren(l)};
   t.addEventListener('blur',()=>{
     const v=url(t.value),now=rows.find(x=>x.k===r.k)?.mentions.find(x=>x.k===m.k);
-    if(v===null)toast('链接要以 http 开头');else if(now&&v!==(now.link||'')){const{k,...o}=now;save(r.k,{['m@'+k]:{...o,link:v}})}
+    if(v===null)toast('链接要以 http 开头');else if(now&&v!==(now.link||'')){const{k,...o}=now;save(r.k,{['m@'+k]:{...o,link:v}})}else rest();
     setTimeout(()=>{if(late&&!typing())show()},150)});
   t.addEventListener('keydown',e=>{if(e.key==='Enter')t.blur()});
-  return l;
+  rest();return d;
 }
 function links(r,edit){
   const d=mk('div','lk'),s=mk('span','','来源'),c=mk('span','','项目中心'),L=new Map();
